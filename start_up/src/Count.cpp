@@ -1,54 +1,35 @@
 /**
  * @author yangliang
- * @copyright Copyright (c) 2025 yangliang. All rights reserved.
+ * @copyright Copyright (c) 2025 yangliang All rights reserved.
+ */
+/**
+ * Count - exercise 1: read one S-expression from stdin and write its Name count to stdout.
  */
 #include <iostream>
-#include "SimpleSexpr.h"
-#include "Parser.h"
- 
-int countName(std::unique_ptr<SimpleSexpr> ss,  int& a)
-{
-  std::shared_ptr<SimpleSexpr> s_ss = std::move(ss);
-  // use dynmic_cast is bad performance, but now it's not important.
-  // here can also use the "int type()" method of the SimpleSexpr provided
-  if (std::shared_ptr<Name> name = std::dynamic_pointer_cast<Name>(s_ss))
-  {
-    return a + 1;
-  }
-  else if (std::shared_ptr<Number> num = std::dynamic_pointer_cast<Number>(s_ss))
-  {
-     return a;
-  }
-  else if (std::shared_ptr<Seq> seq = std::dynamic_pointer_cast<Seq>(s_ss))
-  {
-    std::list<std::unique_ptr<SimpleSexpr>> l = seq->getList();
-    for (auto &item : l)
-    {
-      int ret = countName(move(item), a);
-      a = ret;
-    }
-    return a;
-  }
-  else
-  {
-    std::cout<< "error,expect a Name or a Number or a Seq" <<std::endl;
-    abort();
-  }
-  
-}
+#include <memory>
+#include <string>
 
-int main(int argc, char const *argv[])
-{
-  std::string input = "";
-  std::string readed;
-  while (std::getline(std::cin, readed))
-  {
-    input.append(readed).append("\n"); 
+#include "sexp/Counter.h"
+#include "sexp/Parser.h"
+#include "sexp/SimpleSexpr.h"
+
+int main(int argc, char const*[]) {
+  if (argc > 1) {
+    std::cerr << "usage: Count < input.ss\n";
+    return 2;
   }
-  std::string& src = input;
-  Parser p(src);
-  int init_count = 0;
-  int val = countName(p.parse(), init_count);
-  std::cout<<val;
+
+  std::string input;
+  std::string line;
+  while (std::getline(std::cin, line)) input.append(line).append("\n");
+
+  try {
+    plp::Parser parser(input);
+    const std::unique_ptr<plp::SimpleSexpr> ss = parser.parse();
+    std::cout << plp::countNames(*ss) << "\n";
+  } catch (const plp::ParseError& e) {
+    std::cerr << e.what() << "\n";
+    return 1;
+  }
   return 0;
 }

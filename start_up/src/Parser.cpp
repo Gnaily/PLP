@@ -2,208 +2,103 @@
  * @author yangliang
  * @copyright Copyright (c) 2025 yangliang All rights reserved.
  */
-#include "Parser.h"
-#include <iostream>
-#include <array>
-using namespace std;
+#include "sexp/Parser.h"
 
-bool LOG_ON = false;
+#include <cstdlib>
 
-void log(string& token, int& cur_position)
-{
-  if (!LOG_ON)
-  {
-    return;
-  }
-  cout << "\n"<<"token :" << token << ",current position:"<< cur_position << endl;
+namespace plp {
+namespace {
+
+// Only these four characters are treated as whitespace.
+bool isBlank(char ch) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; }
+
+bool isParen(char ch) { return ch == '(' || ch == ')'; }
+
+}  // namespace
+
+ParseError::ParseError(int position, int line, int column, const std::string& message)
+    : std::runtime_error("line " + std::to_string(line) + ", column " + std::to_string(column) + " (char " +
+                         std::to_string(position) + "): " + message) {}
+
+Parser::Parser(std::string source) : str(std::move(source)) {}
+
+std::unique_ptr<SimpleSexpr> Parser::parse() {
+  if (!hasNextToken()) fail(0, "input is empty");
+
+  std::unique_ptr<SimpleSexpr> ss = parseDatum();
+  if (hasNextToken()) fail(cur_pos, "input contains more than one S-expression");
+  return ss;
 }
 
-bool is_blank(char ch);
+std::unique_ptr<SimpleSexpr> Parser::parseDatum() {
+  const int start = cur_pos;
+  const std::string token = nextToken();
 
-Parser::Parser(string &str)
-{
-  this->str = str;
-  this->cur_pos = 0;
+  if (token.empty()) fail(start, "expected an S-expression");
+  if (token == "(") return parseSeq();
+  if (token == ")") fail(start, "unexpected right parenthesis");
+  return parseAtom(token);
 }
 
-unique_ptr<SimpleSexpr> Parser::parse()
-{
+std::unique_ptr<Seq> Parser::parseSeq() {
+  std::unique_ptr<Seq> seq = std::make_unique<Seq>();
+  for (;;) {
+    if (!hasNextToken()) fail(cur_pos, "missing ')' to match '('");
 
-  if (!has_next_token())
-  {
-    cout << "parse error :" << "empty input" << endl;
-    cout << "aborted!" << endl;
-    abort();
-  }
-
-  string token = next_token();
-  string begin_seq = "(";
-  string end_seq = ")";
-  if (Name::isName(token))
-  {
-    if (has_next_token())
-    {
-      cout << "parse error:" << token << "should not has other charactor followed" << endl;
-      cout << "aborted!" << endl;
-      abort();
+    const std::string token = nextToken();
+    if (token == ")") return seq;
+    if (token == "(") {
+      seq->add(parseSeq());
+      continue;
     }
-    return make_unique<Name>(token);
-  }
-  else if (Number::isNumber(token))
-  {
-    if (has_next_token())
-    {
-      cout << "parse error:" << token << "should not has other charactor followed" << endl;
-      cout << "aborted!" << endl;
-      abort();
-    }
-    float n = stof(token);
-    return make_unique<Number>(n);
-  }
-  else if (begin_seq.compare(token) == 0)
-  {
-    return this->parse_seq();
-  }
-  else
-  {
-    cout << "parse error at position:" << this->cur_pos << endl;
-    cout << "aborted!" << endl;
-    abort();
+    seq->add(parseAtom(token));
   }
 }
 
-unique_ptr<Seq> Parser::parse_seq()
-{
-  string begin_seq = "(";
-  string end_seq = ")";
+std::unique_ptr<SimpleSexpr> Parser::parseAtom(const std::string& token) {
+  if (Name::isName(token)) return std::make_unique<Name>(token);
+  if (Number::isNumber(token)) {
+    return std::make_unique<Number>(std::strtod(token.c_str(), nullptr));
+  }
+  fail(cur_pos - static_cast<int>(token.size()), "neither Name nor Number: " + token);
+}
 
-  unique_ptr<Seq> seq_ptr = make_unique<Seq>();
-  while (has_next_token())
-  {
-    // ( is followed by one of bellow:
-    // 1. ( 
-    // 2. name
-    // 3. number
-    // 4. )
-    string token = next_token();
-    if (begin_seq.compare(token) == 0)
-    {
-      unique_ptr<Seq> ss_ptr = parse_seq();
-      seq_ptr->add(move(ss_ptr));
-    }
-    else if (end_seq.compare(token) == 0)
-    {
-      return seq_ptr;
-    }
-    else
-    {
-      if (Name::isName(token))
-      {
-        unique_ptr<Name> name = make_unique<Name>(token);
-        seq_ptr->add(move(name));
-      }
-      else if (Number::isNumber(token))
-      {
-        unique_ptr<Number> name = make_unique<Number>(stof(token));
-        seq_ptr->add(move(name));
-      }
-      else
-      {
-        cout << "parse error at token:" << token << endl;
-        cout << "aborted!" << endl;
-        abort();
-      }
+std::string Parser::nextToken() {
+  skipWhiteSpace();
+  if (cur_pos >= static_cast<int>(str.size())) return "";
+
+  const int start = cur_pos;
+  if (isParen(str[cur_pos])) {
+    ++cur_pos;
+    return str.substr(start, 1);
+  }
+  while (cur_pos < static_cast<int>(str.size()) && !isBlank(str[cur_pos]) && !isParen(str[cur_pos])) {
+    ++cur_pos;
+  }
+  return str.substr(start, cur_pos - start);
+}
+
+bool Parser::hasNextToken() {
+  skipWhiteSpace();
+  return cur_pos < static_cast<int>(str.size());
+}
+
+void Parser::skipWhiteSpace() {
+  while (cur_pos < static_cast<int>(str.size()) && isBlank(str[cur_pos])) ++cur_pos;
+}
+
+void Parser::fail(int position, const std::string& message) const {
+  int line = 1;
+  int column = 1;
+  for (int i = 0; i < position && i < static_cast<int>(str.size()); ++i) {
+    if (str[i] == '\n') {
+      ++line;
+      column = 1;
+    } else {
+      ++column;
     }
   }
-  cout << "parse error :" << "lack "<<end_seq<<" at " << this->cur_pos << endl;
-  cout << "aborted!" << endl;
-  abort();
+  throw ParseError(position, line, column, message);
 }
 
-bool Parser::has_next_token()
-{
-  int start = skip_white_space();
-
-  if (start < str.length())
-  {
-    return true;
-  }
-  return false;
-}
-
-// performance is bad here ,due to it's return type
-string Parser::next_token()
-{
-  int start = this->cur_pos;
-  string token;
-  for (size_t i = start; i < str.length(); i++)
-  {
-    char ch = str.at(i);
-    if (is_blank(ch))
-    {
-      token =  str.substr(start, (i - start));
-      forward(1);
-      log(token, this->cur_pos);
-      return token;
-    }
-    else if (ch == '(' || ch == ')')
-    {
-      if (start == i)
-      {
-        
-        token = str.substr(start, 1);
-        forward(1);
-        log(token, this->cur_pos);
-        return token;
-      }
-      else
-      {
-        token = str.substr(start, (i - start));
-        log(token, this->cur_pos);
-        return token;
-      }
-    }
-    else
-    {
-      forward(1);
-    }
-  }
-  token = str.substr(start, (str.length() - start) + 1);
-  log(token, this->cur_pos);
-  return token;
-}
-
-int Parser::skip_white_space()
-{
-  int cur = this->cur_pos;
-  for (size_t i = cur; i < this->str.length(); i++)
-  {
-    if (is_blank(str.at(i)))
-    {
-      forward(1);
-    }
-    else
-    {
-      break;
-    }
-  }
-  return this->cur_pos;
-}
-
-void Parser::forward(const int& n)
-{
-  this->cur_pos = this->cur_pos + n;
-}
-
-array<char, 4> blanks = {' ', '\t', '\r', '\n'};
-bool is_blank(char ch)
-{
-  for (size_t i = 0; i < blanks.size(); i++)
-  {
-    if (blanks.at(i) == ch)
-    {
-      return true;
-    }
-  }
-  return false;
-}
+}  // namespace plp

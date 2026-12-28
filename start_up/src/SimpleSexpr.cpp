@@ -2,170 +2,50 @@
  * @author yangliang
  * @copyright Copyright (c) 2025 yangliang All rights reserved.
  */
-#include "./SimpleSexpr.h"
-#include <iostream>
-using namespace std;
-Name::Name(string &name)
-{
-  this->name = name;
-};
+#include "sexp/SimpleSexpr.h"
 
-bool Name::isName(string &str)
-{
-  int len = str.length();
-  if (!(len > 0 && len <= 20))
-  {
-    return false;
-  }
+namespace plp {
 
-  string::iterator iter = str.begin();
-  while (iter != str.end())
-  {
-    char ch = *iter;
-    if (!isAlphabetical(ch))
-    {
-      return false;
-    }
-    iter++;
-  }
-  return true;
-};
-
-bool Name::isAlphabetical(char &ch)
-{
-  return (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122);
-};
-
-Number::Number(float f)
-{
-  this->num = f;
+// A Name is a non-empty sequence of at most 20 alphabetic letters.
+bool Name::isLetter(char ch) {
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
 }
 
-bool Number::isNumber(string_view str)
-{
-  int len = str.length();
-  if (len == 0 || len > 7)
-  {
-    return false;
-  }
+bool Name::isName(std::string_view str) {
+  if (str.empty() || str.size() > 20) return false;
 
-  char firstChar = str.at(0);
-  if (firstChar == '-' || firstChar == '+')
-  {
-    return isNoneSymNum(str.substr(1, str.length()));
-  }
-  else
-  {
-    if (len > 6)
-    {
-      return false;
-    }
-    return isNoneSymNum(str);
-  }
-}
-
-bool Number::isNoneSymNum(const string_view &str)
-{
-  int len = str.length();
-  char firstChar = str.at(0);
-  if (!isNum(firstChar))
-  {
-    return false;
-  }
-
-  if (len == 1)
-  {
-    return true;
-  }
-
-  if (firstChar == '0')
-  {
-    char nextChar = str.at(1);
-    if (nextChar == '.')
-    {
-      int remain = len - 2;
-      return remain > 0 ? isNumSeq(str.substr(2, len)) : false;
-    }
-    else
-    {
-      return false;
-    }
-  }
-  else
-  {
-    return isPartOfNum(str);
-  }
-}
-
-bool Number::isPartOfNum(const string_view &str)
-{
-  int len = str.length();
-  char firstChar = str.at(0);
-  if (!isNum(firstChar))
-  {
-    return false;
-  }
-
-  if (len == 1)
-  {
-    return true;
-  }
-
-  char nextChar = str.at(1);
-  if (nextChar == '.')
-  {
-    int remain = len - 2;
-    return remain > 0 ? isNumSeq(str.substr(2, len)) : false;
-  }
-  else
-  {
-    return isPartOfNum(str.substr(1, len));
-  }
-}
-
-bool Number::isNum(const char &ch)
-{
-  char zero = '0';
-  char nine = '9';
-  if (ch >= zero && ch <= nine)
-  {
-    return true;
-  }
-  else
-  {
-    return false;
-  }
-};
-
-bool Number::isNumSeq(const string_view &str)
-{
-  int len = str.length();
-  if (len == 0)
-  {
-    return false;
-  }
-
-  for (size_t i = 0; i < len; i++)
-  {
-    if (!isNum(str.at(i)))
-    {
-      return false;
-    }
+  for (char ch : str) {
+    if (!isLetter(ch)) return false;
   }
   return true;
 }
 
-Seq::Seq()
-{
-  this->list = std::list<unique_ptr<SimpleSexpr>>();
-};
+bool Number::isDigit(char ch) { return ch >= '0' && ch <= '9'; }
 
-void Seq::add(unique_ptr<SimpleSexpr> ss)
-{
-  this->list.push_back(move(ss));
+bool Number::isDigitSeq(std::string_view str) {
+  if (str.empty()) return false;
+
+  for (char ch : str) {
+    if (!isDigit(ch)) return false;
+  }
+  return true;
 }
 
-list<unique_ptr<SimpleSexpr>> Seq::getList()
-{
-  return move(this->list);
+bool Number::isNumber(std::string_view str) {
+  if (str.empty() || str.size() > 7) return false;
+
+  if (str[0] == '+' || str[0] == '-') {
+    str.remove_prefix(1);
+    if (str.size() > 6) return false;  // longest accepted form: "+1000.0"
+  }
+
+  std::size_t i = 0;
+  while (i < str.size() && isDigit(str[i])) ++i;
+  if (i == 0) return false;                 // there must be digits before ".": ".5" is not a number
+  if (i > 1 && str[0] == '0') return false;  // reject leading zeros: "01" is not a number
+  if (i == str.size()) return true;          // plain integer: "1", "12345"
+  if (str[i] != '.') return false;
+  return isDigitSeq(str.substr(i + 1));      // "1.0", "-0.5", "1.25"
 }
+
+}  // namespace plp
