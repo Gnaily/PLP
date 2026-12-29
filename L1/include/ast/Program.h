@@ -1,0 +1,36 @@
+/**
+ * @author yangliang
+ * @copyright Copyright (c) 2026 yangliang. All rights reserved.
+ */
+/**
+ * Program is one of
+ * - (Statement* Expression)
+ *
+ * Each slot holds either the expected production node or an Error node.
+ */
+#if !defined(L1_AST_PROGRAM_H)
+#define L1_AST_PROGRAM_H
+
+#include <vector>
+
+#include "ast/AstNode.h"
+
+namespace ast {
+
+class Program : public AstNode {
+public:
+  Program(std::vector<NodePtr> stmts, NodePtr expr)
+      : stmts(std::move(stmts)), expr(std::move(expr)) {}
+  NodeKind kind() const override { return PROGRAM; }
+
+  const std::vector<NodePtr>& statements() const { return stmts; }
+  const NodePtr& expression() const { return expr; }
+
+private:
+  std::vector<NodePtr> stmts;
+  NodePtr expr;
+};
+
+}  // namespace ast
+
+#endif
