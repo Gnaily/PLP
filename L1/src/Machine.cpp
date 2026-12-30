@@ -19,7 +19,9 @@ namespace {
 }
 
 const ast::Expr& asExpression(const ast::AstNode* node, const std::string& place) {
-  if (node == nullptr) throw std::logic_error("null node at " + place);
+  if (node == nullptr) {
+    throw std::logic_error("null node at " + place);
+  }
   switch (node->kind()) {
     case ast::NUM:
     case ast::VAR:
@@ -45,7 +47,9 @@ Kont Kont::of(const ast::Program& program) {
 }
 
 const ast::AstNode& Kont::nextStatement() const {
-  if (stmts.empty()) throw std::logic_error("K has no statements");
+  if (stmts.empty()) {
+    throw std::logic_error("K has no statements");
+  }
   return *stmts.front();
 }
 
@@ -91,7 +95,9 @@ std::variant<double, Failure> evaluate(const ast::AstNode& expr, const Store& st
     case ast::VAR: {
       const std::string& name = static_cast<const ast::Var&>(expr).value();
       const auto it = store.find(name);
-      if (it == store.end()) return Failure{"variable " + name + " has no value"};
+      if (it == store.end()) {
+        return Failure{"variable " + name + " has no value"};
+      }
       return it->second;
     }
 
@@ -133,12 +139,16 @@ std::variant<double, Failure> evaluate(const ast::AstNode& expr, const Store& st
 State load(const ast::Program& program) { return State{Search{}, Store{}, Kont::of(program)}; }
 
 bool isFinal(const State& state) {
-  if (std::holds_alternative<Failure>(state.control)) return true;
+  if (std::holds_alternative<Failure>(state.control)) {
+    return true;
+  }
   return std::holds_alternative<double>(state.control) && !state.kont.hasStatement();
 }
 
 State transition(const State& state) {
-  if (isFinal(state)) return state;
+  if (isFinal(state)) {
+    return state;
+  }
 
   // Search: C holds the sentinel, so fetch the expression needed by the head of K.
   if (std::holds_alternative<Search>(state.control)) {
@@ -228,9 +238,15 @@ InitialState::InitialState(const ast::Program& program) : program(program) {}
 IntermediateState InitialState::start() const { return IntermediateState{load(program)}; }
 
 Outcome unload(const State& state) {
-  if (!isFinal(state)) throw std::logic_error("unload requires a final state");
-  if (const auto* failure = std::get_if<Failure>(&state.control)) return *failure;
-  if (const auto* value = std::get_if<double>(&state.control)) return *value;
+  if (!isFinal(state)) {
+    throw std::logic_error("unload requires a final state");
+  }
+  if (const auto* failure = std::get_if<Failure>(&state.control)) {
+    return *failure;
+  }
+  if (const auto* value = std::get_if<double>(&state.control)) {
+    return *value;
+  }
   throw std::logic_error("final state C is neither a number nor a failure");
 }
 

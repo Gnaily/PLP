@@ -30,19 +30,29 @@ NodePtr closedExpression(const NodePtr& node, const std::set<std::string>& decla
 /* Variable slot: clone when declared, otherwise replace with Error. */
 NodePtr closedSlot(const NodePtr& node, const std::set<std::string>& declared,
                    const std::string& place) {
-  if (node == nullptr) throw std::logic_error(place + " is an empty slot");
-  if (node->kind() == ERROR) badNode(place);
-  if (node->kind() != VAR) throw std::logic_error(place + " is not a Variable");
+  if (node == nullptr) {
+    throw std::logic_error(place + " is an empty slot");
+  }
+  if (node->kind() == ERROR) {
+    badNode(place);
+  }
+  if (node->kind() != VAR) {
+    throw std::logic_error(place + " is not a Variable");
+  }
 
   const std::string& name = static_cast<const Var&>(*node).value();
-  if (declared.find(name) == declared.end()) return undeclared(name);
+  if (declared.find(name) == declared.end()) {
+    return undeclared(name);
+  }
   return std::make_unique<Var>(name);
 }
 
 NodePtr closedBlock(const NodePtr& node, const std::set<std::string>& declared);
 
 NodePtr closedStatement(const NodePtr& node, const std::set<std::string>& declared) {
-  if (node == nullptr) throw std::logic_error("statement slot is empty");
+  if (node == nullptr) {
+    throw std::logic_error("statement slot is empty");
+  }
   switch (node->kind()) {
     case ASSIGN: {
       const auto& assign = static_cast<const Assign&>(*node);
@@ -77,9 +87,15 @@ std::vector<NodePtr> closedDeclarations(const std::vector<NodePtr>& decls,
   std::vector<NodePtr> checked;
   checked.reserve(decls.size());
   for (const auto& node : decls) {
-    if (node == nullptr) throw std::logic_error("declaration slot is empty");
-    if (node->kind() == ERROR) badNode("Declaration");
-    if (node->kind() != DECL) throw std::logic_error("unexpected declaration kind");
+    if (node == nullptr) {
+      throw std::logic_error("declaration slot is empty");
+    }
+    if (node->kind() == ERROR) {
+      badNode("Declaration");
+    }
+    if (node->kind() != DECL) {
+      throw std::logic_error("unexpected declaration kind");
+    }
 
     const auto& decl = static_cast<const Declaration&>(*node);
     // Check initializer before adding the name: no self or forward visibility.
@@ -91,7 +107,9 @@ std::vector<NodePtr> closedDeclarations(const std::vector<NodePtr>& decls,
 }
 
 NodePtr closedBlock(const NodePtr& node, const std::set<std::string>& declared) {
-  if (node == nullptr) throw std::logic_error("block slot is empty");
+  if (node == nullptr) {
+    throw std::logic_error("block slot is empty");
+  }
   switch (node->kind()) {
     case SINGLE_BLOCK: {
       const auto& single = static_cast<const SingleBlock&>(*node);
@@ -116,13 +134,17 @@ NodePtr closedBlock(const NodePtr& node, const std::set<std::string>& declared) 
 }
 
 NodePtr closedExpression(const NodePtr& node, const std::set<std::string>& declared) {
-  if (node == nullptr) throw std::logic_error("expression slot is empty");
+  if (node == nullptr) {
+    throw std::logic_error("expression slot is empty");
+  }
   switch (node->kind()) {
     case NUM:
       return std::make_unique<Num>(static_cast<const Num&>(*node).value());
     case VAR: {
       const std::string& name = static_cast<const Var&>(*node).value();
-      if (declared.find(name) == declared.end()) return undeclared(name);
+      if (declared.find(name) == declared.end()) {
+        return undeclared(name);
+      }
       return std::make_unique<Var>(name);
     }
     case BIN_OP: {
@@ -146,7 +168,9 @@ void collectExpression(const NodePtr& node, std::vector<std::string>& names) {
   if (node->kind() == ERROR) {
     const std::string& name = static_cast<const Error&>(*node).text();
     for (const std::string& known : names) {
-      if (known == name) return;
+      if (known == name) {
+        return;
+      }
     }
     names.push_back(name);
   } else if (node->kind() == BIN_OP) {

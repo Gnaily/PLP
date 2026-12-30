@@ -23,10 +23,14 @@ ParseError::ParseError(int position, int line, int column, const std::string& me
 Sparser::Sparser(std::string source) : str(std::move(source)) {}
 
 std::unique_ptr<SimpleSexpr> Sparser::parse() {
-  if (!hasNextToken()) fail(0, "empty input");
+  if (!hasNextToken()) {
+    fail(0, "empty input");
+  }
 
   std::unique_ptr<SimpleSexpr> ss = parseDatum();
-  if (hasNextToken()) fail(cur_pos, "more than one S-expression in input");
+  if (hasNextToken()) {
+    fail(cur_pos, "more than one S-expression in input");
+  }
   return ss;
 }
 
@@ -34,19 +38,29 @@ std::unique_ptr<SimpleSexpr> Sparser::parseDatum() {
   const int start = cur_pos;
   const std::string token = nextToken();
 
-  if (token.empty()) fail(start, "missing S-expression");
-  if (token == "(") return parseSeq();
-  if (token == ")") fail(start, "unexpected ')'");
+  if (token.empty()) {
+    fail(start, "missing S-expression");
+  }
+  if (token == "(") {
+    return parseSeq();
+  }
+  if (token == ")") {
+    fail(start, "unexpected ')'");
+  }
   return parseAtom(token);
 }
 
 std::unique_ptr<Seq> Sparser::parseSeq() {
   std::unique_ptr<Seq> seq = std::make_unique<Seq>();
   for (;;) {
-    if (!hasNextToken()) fail(cur_pos, "missing ')' to match '('");
+    if (!hasNextToken()) {
+      fail(cur_pos, "missing ')' to match '('");
+    }
 
     const std::string token = nextToken();
-    if (token == ")") return seq;
+    if (token == ")") {
+      return seq;
+    }
     if (token == "(") {
       seq->add(parseSeq());
       continue;
@@ -56,7 +70,9 @@ std::unique_ptr<Seq> Sparser::parseSeq() {
 }
 
 std::unique_ptr<SimpleSexpr> Sparser::parseAtom(const std::string& token) {
-  if (Name::isName(token)) return std::make_unique<Name>(token);
+  if (Name::isName(token)) {
+    return std::make_unique<Name>(token);
+  }
   if (Number::isNumber(token)) {
     return std::make_unique<Number>(std::strtod(token.c_str(), nullptr));
   }
@@ -65,7 +81,9 @@ std::unique_ptr<SimpleSexpr> Sparser::parseAtom(const std::string& token) {
 
 std::string Sparser::nextToken() {
   skipWhiteSpace();
-  if (cur_pos >= static_cast<int>(str.size())) return "";
+  if (cur_pos >= static_cast<int>(str.size())) {
+    return "";
+  }
 
   const int start = cur_pos;
   if (isParen(str[cur_pos])) {

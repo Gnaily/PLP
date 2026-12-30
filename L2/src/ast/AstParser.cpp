@@ -33,7 +33,9 @@ bool isKeyword(std::string_view text) {
 }
 
 const plp::Name* asVariable(const plp::SimpleSexpr& ss) {
-  if (ss.type() != plp::NAME) return nullptr;
+  if (ss.type() != plp::NAME) {
+    return nullptr;
+  }
   const plp::Name& name = static_cast<const plp::Name&>(ss);
   return isKeyword(name.value()) ? nullptr : &name;
 }
@@ -43,7 +45,9 @@ bool isGoodNumber(double value) { return value >= -1000.0 && value <= 1000.0; }
 
 // Render an S-expression as text for Error nodes.
 std::string textOf(const plp::SimpleSexpr& ss) {
-  if (ss.type() == plp::NAME) return static_cast<const plp::Name&>(ss).value();
+  if (ss.type() == plp::NAME) {
+    return static_cast<const plp::Name&>(ss).value();
+  }
   if (ss.type() == plp::NUMBER) {
     char buffer[32];
     std::snprintf(buffer, sizeof buffer, "%g", static_cast<const plp::Number&>(ss).value());
@@ -53,7 +57,9 @@ std::string textOf(const plp::SimpleSexpr& ss) {
   std::string out = "(";
   const auto& items = static_cast<const plp::Seq&>(ss).items();
   for (std::size_t i = 0; i < items.size(); ++i) {
-    if (i > 0) out += ' ';
+    if (i > 0) {
+      out += ' ';
+    }
     out += textOf(*items[i]);
   }
   return out + ')';
@@ -71,17 +77,23 @@ AstParser::AstParser(std::unique_ptr<plp::SimpleSexpr> ss) : ss(std::move(ss)) {
 
 std::unique_ptr<Program> AstParser::parse() {
   NodePtr root = program();
-  if (root->kind() != PROGRAM) return nullptr;
+  if (root->kind() != PROGRAM) {
+    return nullptr;
+  }
   return std::unique_ptr<Program>(static_cast<Program*>(root.release()));
 }
 
 /* Program ::= ( Declaration* Statement* Expression ) */
 NodePtr AstParser::program() {
   const plp::Seq* seq = asSeq(*ss);
-  if (seq == nullptr) return fail(*ss, "Program expects a list, e.g. ((def x 1.0) x)");
+  if (seq == nullptr) {
+    return fail(*ss, "Program expects a list, e.g. ((def x 1.0) x)");
+  }
 
   const auto& items = seq->items();
-  if (items.empty()) return fail(*ss, "Program requires a final Expression");
+  if (items.empty()) {
+    return fail(*ss, "Program requires a final Expression");
+  }
 
   // Declarations come first; later (def ...) forms are handled as statements and rejected.
   std::size_t i = 0;
@@ -100,29 +112,43 @@ NodePtr AstParser::program() {
 /* Declaration ::= ( def Variable Expression ) */
 NodePtr AstParser::declaration(const plp::Seq& seq) {
   const auto& items = seq.items();
-  if (items.size() != 3) return fail(seq, "Declaration expects (def Variable Expression)");
+  if (items.size() != 3) {
+    return fail(seq, "Declaration expects (def Variable Expression)");
+  }
 
   const plp::Name* target = asVariable(*items[1]);
-  if (target == nullptr) return fail(*items[1], "def requires a Variable name");
+  if (target == nullptr) {
+    return fail(*items[1], "def requires a Variable name");
+  }
   return std::make_unique<Declaration>(target->value(), expression(*items[2]));
 }
 
 /* Statement ::= ( Variable = Expression ) | ( if0 Expression Block Block ) | ( while0 Expression Block ) */
 NodePtr AstParser::statement(const plp::SimpleSexpr& ss) {
   const plp::Seq* seq = asSeq(ss);
-  if (seq == nullptr) return fail(ss, "Statement expects a list, e.g. (x = 1.0)");
+  if (seq == nullptr) {
+    return fail(ss, "Statement expects a list, e.g. (x = 1.0)");
+  }
 
   const auto& items = seq->items();
-  if (items.size() == 4 && isSymbol(*items[0], "if0")) return ifStatement(*seq);
-  if (items.size() == 3 && isSymbol(*items[0], "while0")) return whileStatement(*seq);
-  if (items.size() == 3) return assignment(*seq);
+  if (items.size() == 4 && isSymbol(*items[0], "if0")) {
+    return ifStatement(*seq);
+  }
+  if (items.size() == 3 && isSymbol(*items[0], "while0")) {
+    return whileStatement(*seq);
+  }
+  if (items.size() == 3) {
+    return assignment(*seq);
+  }
   return fail(ss, "Statement expects assignment, (if0 ...), or (while0 ...)");
 }
 
 NodePtr AstParser::assignment(const plp::Seq& seq) {
   const auto& items = seq.items();
   NodePtr target = variableSlot(*items[0], "assignment target must be a Variable");
-  if (!isSymbol(*items[1], "=")) return fail(*items[1], "assignment expects '='");
+  if (!isSymbol(*items[1], "=")) {
+    return fail(*items[1], "assignment expects '='");
+  }
   return std::make_unique<Assign>(std::move(target), expression(*items[2]));
 }
 
@@ -139,7 +165,9 @@ NodePtr AstParser::whileStatement(const plp::Seq& seq) {
 /* Block ::= Statement | ( block Declaration* Statement+ ) */
 NodePtr AstParser::block(const plp::SimpleSexpr& ss) {
   const plp::Seq* seq = asSeq(ss);
-  if (seq == nullptr) return fail(ss, "Block expects a Statement or (block ...)");
+  if (seq == nullptr) {
+    return fail(ss, "Block expects a Statement or (block ...)");
+  }
 
   const auto& items = seq->items();
   if (items.empty() || !isSymbol(*items[0], "block")) {
@@ -156,7 +184,9 @@ NodePtr AstParser::block(const plp::SimpleSexpr& ss) {
 
   std::vector<NodePtr> stmts;
   for (; i < items.size(); ++i) stmts.push_back(statement(*items[i]));
-  if (stmts.empty()) return fail(ss, "(block ...) requires at least one Statement");
+  if (stmts.empty()) {
+    return fail(ss, "(block ...) requires at least one Statement");
+  }
 
   return std::make_unique<BlockSeq>(std::move(decls), std::move(stmts));
 }
@@ -180,7 +210,9 @@ NodePtr AstParser::expression(const plp::SimpleSexpr& ss) {
   }
 
   const plp::Seq* seq = asSeq(ss);
-  if (seq == nullptr) return fail(ss, "Expression expects GoodNumber, Variable, or (Variable op Variable)");
+  if (seq == nullptr) {
+    return fail(ss, "Expression expects GoodNumber, Variable, or (Variable op Variable)");
+  }
   return binaryOp(*seq);
 }
 
@@ -208,7 +240,9 @@ NodePtr AstParser::binaryOp(const plp::Seq& seq) {
 
 NodePtr AstParser::variableSlot(const plp::SimpleSexpr& ss, std::string message) {
   const plp::Name* name = asVariable(ss);
-  if (name == nullptr) return fail(ss, std::move(message));
+  if (name == nullptr) {
+    return fail(ss, std::move(message));
+  }
   return std::make_unique<Var>(name->value());
 }
 

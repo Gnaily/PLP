@@ -20,7 +20,9 @@ namespace {
 }
 
 const Expr& asExpression(const AstNode* node, const std::string& place) {
-  if (node == nullptr) throw std::logic_error(place + " is an empty slot");
+  if (node == nullptr) {
+    throw std::logic_error(place + " is an empty slot");
+  }
   switch (node->kind()) {
     case NUM:
     case VAR:
@@ -32,14 +34,22 @@ const Expr& asExpression(const AstNode* node, const std::string& place) {
 }
 
 const std::string& asVariableName(const NodePtr& node, const std::string& place) {
-  if (node == nullptr) throw std::logic_error(place + " is an empty slot");
-  if (node->kind() != VAR) badNode(place);
+  if (node == nullptr) {
+    throw std::logic_error(place + " is an empty slot");
+  }
+  if (node->kind() != VAR) {
+    badNode(place);
+  }
   return static_cast<const Var&>(*node).value();
 }
 
 const Block& asBlock(const NodePtr& node, const std::string& place) {
-  if (node == nullptr) throw std::logic_error(place + " is an empty slot");
-  if (node->kind() != SINGLE_BLOCK && node->kind() != BLOCK_SEQ) badNode(place);
+  if (node == nullptr) {
+    throw std::logic_error(place + " is an empty slot");
+  }
+  if (node->kind() != SINGLE_BLOCK && node->kind() != BLOCK_SEQ) {
+    badNode(place);
+  }
   return static_cast<const Block&>(*node);
 }
 
@@ -94,17 +104,23 @@ Kont::Kont(const Program& program) {
 }
 
 const Closure& Kont::top() const {
-  if (frames.empty()) throw std::logic_error("continuation stack is empty");
+  if (frames.empty()) {
+    throw std::logic_error("continuation stack is empty");
+  }
   return frames.back();
 }
 
 Closure& Kont::top() {
-  if (frames.empty()) throw std::logic_error("continuation stack is empty");
+  if (frames.empty()) {
+    throw std::logic_error("continuation stack is empty");
+  }
   return frames.back();
 }
 
 void Kont::pop() {
-  if (frames.empty()) throw std::logic_error("cannot pop empty continuation stack");
+  if (frames.empty()) {
+    throw std::logic_error("cannot pop empty continuation stack");
+  }
   frames.pop_back();
 }
 
@@ -155,12 +171,16 @@ std::variant<double, Failure> evaluate(const Expr& expr, const Env& env, const S
 State load(const Program& program) { return State{Search{}, Env{}, Store{}, Kont(program)}; }
 
 bool isFinal(const State& state) {
-  if (std::holds_alternative<Failure>(state.control)) return true;
+  if (std::holds_alternative<Failure>(state.control)) {
+    return true;
+  }
   return std::holds_alternative<double>(state.control) && state.kont.empty();
 }
 
 State transition(const State& state) {
-  if (isFinal(state)) return state;
+  if (isFinal(state)) {
+    return state;
+  }
 
   // Search mode: inspect top closure.
   if (std::holds_alternative<Search>(state.control)) {
@@ -207,10 +227,14 @@ State transition(const State& state) {
     }
 
     // No statements left: evaluate return expression if present.
-    if (top.ret != nullptr) return State{top.ret, state.env, state.store, state.kont};
+    if (top.ret != nullptr) {
+      return State{top.ret, state.env, state.store, state.kont};
+    }
 
     // Block frame ($): pop and restore outer environment.
-    if (state.kont.size() == 1) throw std::logic_error("top-level closure has no return expression");
+    if (state.kont.size() == 1) {
+      throw std::logic_error("top-level closure has no return expression");
+    }
     State next = state;
     next.kont.pop();
     next.env = next.kont.top().env;
@@ -247,7 +271,9 @@ State transition(const State& state) {
 
   if (!top.stmts.empty()) {
     const AstNode& first = *top.stmts.front();
-    if (isBlock(first)) throw std::logic_error("block statement should be handled in search mode");
+    if (isBlock(first)) {
+      throw std::logic_error("block statement should be handled in search mode");
+    }
 
     switch (first.kind()) {
       case ASSIGN: {
@@ -298,7 +324,9 @@ State transition(const State& state) {
   if (top.ret != nullptr) {
     State next = state;
     next.kont.pop();
-    if (!next.kont.empty()) next.env = next.kont.top().env;
+    if (!next.kont.empty()) {
+      next.env = next.kont.top().env;
+    }
     return next;
   }
 
@@ -306,9 +334,15 @@ State transition(const State& state) {
 }
 
 Outcome unload(const State& state) {
-  if (!isFinal(state)) throw std::logic_error("unload() requires a final state");
-  if (const auto* failure = std::get_if<Failure>(&state.control)) return *failure;
-  if (const auto* value = std::get_if<double>(&state.control)) return *value;
+  if (!isFinal(state)) {
+    throw std::logic_error("unload() requires a final state");
+  }
+  if (const auto* failure = std::get_if<Failure>(&state.control)) {
+    return *failure;
+  }
+  if (const auto* value = std::get_if<double>(&state.control)) {
+    return *value;
+  }
   throw std::logic_error("final control is neither value nor failure");
 }
 

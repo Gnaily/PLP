@@ -48,7 +48,9 @@ void testValidityDetails() {
   // undeclared names are reported once, in order of appearance
   Parsed parsed = parse("((def a 1.0) (z = (z + z)) z)");
   check(parsed.ok, "parse program for duplicate-name check");
-  if (!parsed.ok) return;
+  if (!parsed.ok) {
+    return;
+  }
   const l2::Program closed = l2::closedProgram(*parsed.program);
   const std::vector<std::string> names = l2::undeclaredNames(closed);
   check(names == std::vector<std::string>{"z"}, "undeclared name reported once");
@@ -68,7 +70,9 @@ void testMachineState() {
       "((def one 1.0) (def x 1.0)"
       " (if0 (x == x) (block (def x 2.0) (x = (x + one))) (x = 0.0)) x)");
   check(parsed.ok, "parse program for machine-state check");
-  if (!parsed.ok) return;
+  if (!parsed.ok) {
+    return;
+  }
   const l2::Program closed = l2::closedProgram(*parsed.program);
 
   l2::State state = l2::load(closed);
