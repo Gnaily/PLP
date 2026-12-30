@@ -1,4 +1,4 @@
-# L2
+# Syntax and Semantics of L2 Program
 
 An interpreter that parses S-expressions into an AST, checks variable scope, and runs programs on a CESK abstract machine. Blocks may introduce local declarations that shadow outer variables.
 
