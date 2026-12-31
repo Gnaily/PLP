@@ -1,0 +1,7 @@
+((module M (class C (f) (method get () (this --> f))))
+ (module K (import M) (class C (f) (method get () 9.0)))
+ (import M)
+ (import K)
+ (def two 2.0)
+ (def c (new C (two)))
+ (c --> get ()))

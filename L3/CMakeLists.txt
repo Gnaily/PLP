@@ -15,4 +15,5 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 # One library per layer (ast / validity / semantics); entry points live in apps/.
 add_subdirectory(sexp)
 add_subdirectory(classy)
+add_subdirectory(module)
 add_subdirectory(apps)
