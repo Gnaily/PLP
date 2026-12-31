@@ -1,0 +1,7 @@
+((class C (f)
+   (method make (p) (def this 66.0) (new C (this))))
+ (def one 1.0)
+ (def obj (new C (one)))
+ (obj = (obj --> make (one)))
+ (one = (obj --> f))
+ one)

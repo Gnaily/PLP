@@ -1,0 +1,1 @@
+((class Node (next) (method step () (def target (this --> next))(target --> step ()))) (class End (n) (method step () (this --> n))) (def zero 0.0) (def end (new End (zero))) (def n0 (new Node (end))) (def n1 (new Node (n0))) (def n2 (new Node (n1))) (def n3 (new Node (n2))) (n3 --> step ()))

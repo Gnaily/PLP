@@ -1,0 +1,1 @@
+((class Cell (content) (method put (v) (this --> content = v) 0.0)) (def one 1.0) (def inner (new Cell (one))) (def outer (new Cell (one))) (def put (outer --> put (inner))) (def alias (outer --> content)) (def put2 (alias --> put (one))) (def got (outer --> content)) (got isa Cell))

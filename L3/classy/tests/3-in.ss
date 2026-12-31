@@ -1,0 +1,12 @@
+((class Countdown (n total)
+   (method run ()
+     (def one 1.0)
+     (while0 (this --> n)
+       (block
+         (def m (this --> n))
+         (this --> total = (m + one))
+         (this --> n = one)))
+     (this --> total)))
+ (def zero 0.0)
+ (def c (new Countdown (zero zero)))
+ (c --> run ()))

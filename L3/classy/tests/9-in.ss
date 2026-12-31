@@ -1,0 +1,7 @@
+((class C (f))
+ (def one 1.0)
+ (def a (new C (one)))
+ (def b (new C (one)))
+ (def same (a == b))
+ (def cls (a isa C))
+ (same + cls))

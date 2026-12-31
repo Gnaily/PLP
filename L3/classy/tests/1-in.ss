@@ -1,0 +1,8 @@
+((class C (f)
+   (method set (p) (this --> f = p) 42.0))
+ (def one 1.0)
+ (def obj (new C (one)))
+ (def fld (obj --> f))
+ (obj --> f = (obj --> set (one)))
+ (one = (obj --> f))
+ (one + fld))
