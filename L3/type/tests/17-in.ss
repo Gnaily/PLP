@@ -1,0 +1,16 @@
+((tmodule A
+   (class A (x)
+     (method get () (this --> x)))
+   (((x REAL)) ((get () REAL))))
+ (tmodule B
+   (import A)
+   (class B (a)
+     (method value ()
+       (def myA (this --> a))
+       (def hold (new A (myA)))
+       (hold --> get ())))
+   (((a REAL)) ((value () REAL))))
+ (import B)
+ (def one 1.0)
+ (def b (new B (one)))
+ (b --> value ()))

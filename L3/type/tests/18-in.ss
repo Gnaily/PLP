@@ -1,0 +1,17 @@
+((tmodule A
+   (class A (x)
+     (method m () (this --> x))
+     (method n () 2.0))
+   (((x REAL)) ((n () REAL) (m () REAL))))
+ (tmodule B
+   (class B (x)
+     (method n () 3.0)
+     (method m () (this --> x)))
+   (((x REAL)) ((m () REAL) (n () REAL))))
+ (import A)
+ (import B)
+ (def one 1.0)
+ (def a (new A (one)))
+ (def b (new B (one)))
+ (b = a)
+ (b --> n ()))

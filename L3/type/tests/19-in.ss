@@ -1,0 +1,12 @@
+((tmodule M
+   (class C (x)
+     (method get () (this --> x)))
+   (((x REAL)) ((get () REAL))))
+ (import M)
+ (def one 1.0)
+ (def c (new C (one)))
+ (def zero 0.0)
+ (def ratio (one / one))
+ (def got (c --> get ()))
+ (while0 (zero == one) (block (zero = (zero / one))))
+ (ratio + got))

@@ -1,0 +1,11 @@
+((tmodule M
+   (class C (x)
+     (method a () (this --> x))
+     (method b () 2.0))
+   (((x REAL)) ((b () REAL) (a () REAL))))
+ (import M)
+ (def one 1.0)
+ (def c (new C (one)))
+ (def u (c --> a ()))
+ (def v (c --> b ()))
+ (u + v))
